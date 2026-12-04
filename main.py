@@ -10,7 +10,7 @@ set_site_information(
     author="Matthew Hall",
     description="A program that tracks your 'To-Dos' and turns them into quests that you can earn rewards from completing.",
     sources="Drafter docs and my LLM.",
-    planning=["plan.pdf", "design.pdf"],
+    planning=["plan.pdf", "design.pdf", "feedback.pdf", "update.pdf"],
     links=["https://github.com/mchall-CISC/ToDungeon-Final-Project"]
 )
 hide_debug_information()
