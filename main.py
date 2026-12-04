@@ -17,7 +17,7 @@ hide_debug_information()
 set_website_framed(False)
 
 # Global variables for the shop
-POTION_COST = 20
+POTION_COST = 15
 WEAPON_ATTACK_INCREASE = 2.0
 POTION_HEAL = 35
 
@@ -75,7 +75,7 @@ class State:
 
     # Player information.
     potion_count: int = 2
-    weapon_atk: float = 5.0
+    weapon_atk: float = 7.0
     quests: list[Quest] = field(default_factory=list)
     lvl: int = 1
     gold: int = 0
@@ -347,8 +347,8 @@ def attack_enemy(state: State) -> Page:
     if not state.dungeon_active or enemy is None:
         return index(state, "There is no enemy to attack!")
 
-    # Calculate the damage dealt by the player.
-    player_damage = max(1, int(state.weapon_atk) - enemy.defense)
+    # Calculate the damage dealt by the player (minimum 3 damage).
+    player_damage = max(3, int(state.weapon_atk) - enemy.defense)
 
     # Subtract damage from the enemy's HP.
     enemy.hp = max(0, enemy.hp - player_damage)
@@ -697,7 +697,7 @@ def index(state: State, message: str = "") -> Page:
 
             formatted_date = datetime.strptime(
                 str(quest.date), "%Y%m%d"
-            ).strftime("%m-%d-%y")
+            ).strftime("%m-%d-%Y")
 
             page_content.append("Due Date: " + formatted_date + "\n")
             page_content.append("Difficulty: " + str(quest.difficulty) + "/10\n")
@@ -935,8 +935,8 @@ def add_quest(state: State, error_message: str = "") -> Page:
         "Quest Name:",
         TextBox("quest_name"),
 
-        "\nDue Date (MM-DD-YY):",
-        TextBox("due_date", placeholder="MM-DD-YY"),
+        "\nDue Date (MM-DD-YYYY):",
+        TextBox("due_date", placeholder="MM-DD-YYYY"),
 
         "\nDifficulty (1-10):",
         SelectBox("difficulty", [
@@ -965,10 +965,10 @@ def save_quest(state: State, quest_name: str,
 
     # Convert the entered date into a usable date object.
     try:
-        parsed_date = datetime.strptime(due_date.strip(), "%m-%d-%y")
+        parsed_date = datetime.strptime(due_date.strip(), "%m-%d-%Y")
 
     except ValueError:
-        return add_quest(state, "Please enter a valid date in MM-DD-YY format!")
+        return add_quest(state, "Please enter a valid date in MM-DD-YYYY format!")
 
     # Convert the date into an integer in YYYYMMDD format.
     date_number = int(parsed_date.strftime("%Y%m%d"))
@@ -1230,7 +1230,7 @@ _test_combat_state = State(
     dungeon_active=True,
     current_encounter="enemy",
     current_enemy=Enemy("Slime", 1, 20, 20, 1, 1),
-    weapon_atk=5,
+    weapon_atk=7.0,
     player_hp=100,
     player_defense=2
 )
@@ -1238,7 +1238,7 @@ _test_combat_state = State(
 attack_enemy(_test_combat_state)
 
 bakery.assert_equal(
-    16,
+    14,
     _test_combat_state.current_enemy.hp
     if _test_combat_state.current_enemy is not None else -1
 )
@@ -1251,7 +1251,7 @@ _test_kill_state = State(
     room_count=1,
     current_encounter="enemy",
     current_enemy=Enemy("Slime", 1, 4, 4, 1, 1),
-    weapon_atk=5
+    weapon_atk=7.0
 )
 
 attack_enemy(_test_kill_state)
@@ -1268,7 +1268,7 @@ _test_strong_state = State(
     room_count=7,
     current_encounter="strong_enemy",
     current_enemy=Enemy("Strong Bat", 1, 4, 4, 2, 0, True),
-    weapon_atk=5,
+    weapon_atk=7.0,
     dungeon_exp=10,
     dungeon_gold=5
 )
@@ -1367,10 +1367,13 @@ bakery.assert_equal(
 bakery.assert_equal(7, _test_strong_run.room_count)
 
 
-_test_no_enemy = run_away(State())
+_test_no_enemy_state = State()
+
+_test_no_enemy = run_away(_test_no_enemy_state)
+
 bakery.assert_equal(Page, type(_test_no_enemy))
-bakery.assert_equal(False, State().dungeon_active)
-bakery.assert_equal(None, State().current_enemy)
+bakery.assert_equal(False, _test_no_enemy_state.dungeon_active)
+bakery.assert_equal(None, _test_no_enemy_state.current_enemy)
 
 # ==========================================
 # UNIT TESTS: SPECIAL ENCOUNTERS
@@ -1503,17 +1506,17 @@ _test_buy_potion = State(gold=30, potion_count=2)
 
 purchase_item(_test_buy_potion, "potion")
 
-bakery.assert_equal(10, _test_buy_potion.gold)
+bakery.assert_equal(15, _test_buy_potion.gold)
 bakery.assert_equal(3, _test_buy_potion.potion_count)
-bakery.assert_equal(5.0, _test_buy_potion.weapon_atk)
+bakery.assert_equal(7.0, _test_buy_potion.weapon_atk)
 
 
-_test_buy_weapon = State(gold=100, weapon_atk=5.0)
+_test_buy_weapon = State(gold=100, weapon_atk=7.0)
 
 purchase_item(_test_buy_weapon, "weapon")
 
-bakery.assert_equal(50, _test_buy_weapon.gold)
-bakery.assert_equal(7.0, _test_buy_weapon.weapon_atk)
+bakery.assert_equal(30, _test_buy_weapon.gold)
+bakery.assert_equal(9.0, _test_buy_weapon.weapon_atk)
 bakery.assert_equal(2, _test_buy_weapon.potion_count)
 
 _test_insufficient = State(gold=10, potion_count=2)
@@ -1522,7 +1525,7 @@ purchase_item(_test_insufficient, "potion")
 
 bakery.assert_equal(10, _test_insufficient.gold)
 bakery.assert_equal(2, _test_insufficient.potion_count)
-bakery.assert_equal(5.0, _test_insufficient.weapon_atk)
+bakery.assert_equal(7.0, _test_insufficient.weapon_atk)
 
 
 # complete_quests()
@@ -1565,7 +1568,7 @@ bakery.assert_equal(0, _test_complete_none.gold)
 # save_quest()
 
 _test_blank = State()
-_blank_page = save_quest(_test_blank, "", "11-15-26", "3")
+_blank_page = save_quest(_test_blank, "", "11-15-2026", "3")
 
 bakery.assert_equal(Page, type(_blank_page))
 bakery.assert_equal(0, len(_test_blank.quests))
@@ -1573,7 +1576,7 @@ bakery.assert_equal(0, _test_blank.gold)
 
 
 _test_bad_date = State()
-_bad_date_page = save_quest(_test_bad_date, "Homework", "13-40-26", "3")
+_bad_date_page = save_quest(_test_bad_date, "Homework", "13-40-2026", "3")
 
 bakery.assert_equal(Page, type(_bad_date_page))
 bakery.assert_equal(0, len(_test_bad_date.quests))
@@ -1585,7 +1588,7 @@ _test_valid_quest = State(
     quests=[Quest("Later Task", 2, 20261201, 25, 12)]
 )
 
-save_quest(_test_valid_quest, "Earlier Task", "11-15-26", "3")
+save_quest(_test_valid_quest, "Earlier Task", "11-15-2026", "3")
 
 bakery.assert_equal(2, len(_test_valid_quest.quests))
 bakery.assert_equal(20261115, _test_valid_quest.quests[0].date)
@@ -1714,8 +1717,7 @@ bakery.assert_equal((2, 0, False),
 _test_state = State()
 
 bakery.assert_equal(2, _test_state.potion_count)
-bakery.assert_equal(5.0, _test_state.weapon_atk)
+bakery.assert_equal(7.0, _test_state.weapon_atk)
 bakery.assert_equal(1, _test_state.lvl)
 
 start_server(State())
-
